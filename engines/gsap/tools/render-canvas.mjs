@@ -11,6 +11,7 @@ import { chromium } from 'playwright';
 import { FF, PY } from './bin.mjs';
 import { inputFingerprint, segmentKey } from './frames.mjs';
 import { prepareMusic } from './music.mjs';
+import { muxCanvas } from './mux-canvas.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const CODE_FILES = ['engines/gsap/demo-canvas.html', 'engines/gsap/lib/demoScene.js', 'engines/gsap/lib/gl.js', 'engines/gsap/lib/textSprite.js', 'engines/gsap/lib/motion.js'];
@@ -137,13 +138,11 @@ async function main() {
     fs.writeFileSync(stream, Buffer.alloc(0));
     for (const clip of clips) fs.appendFileSync(stream, fs.readFileSync(clip.file));
     const silent = (meta.audio ?? '') === 'none';
-    const video = ['-f', 'h264', '-framerate', String(meta.outFps), '-i', stream];
-    const audio = silent ? [] : ['-i', prepareMusic({ root: ROOT, plan, meta, outputDir })];
-    const maps = silent ? ['-an'] : ['-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '256k', '-shortest'];
+    const audio = silent ? null : prepareMusic({ root: ROOT, plan, meta, outputDir });
     const target = path.join(outputDir, `${name}.mp4`);
     // Written under another name and renamed at the end, so a half-written file is never opened by mistake.
     const partialTarget = target.replace(/\.mp4$/, '.partial.mp4');
-    execFileSync(FF, ['-y', '-loglevel', 'error', ...video, ...audio, ...maps, '-c:v', 'copy', '-movflags', '+faststart', partialTarget], { stdio: 'inherit' });
+    muxCanvas({ stream, audioFile: audio, output: partialTarget, fps: meta.outFps, duration: meta.duration });
     fs.renameSync(partialTarget, target);
     fs.rmSync(stream);
     console.log(`STAGE join: ${seconds(joinStart)}s`);

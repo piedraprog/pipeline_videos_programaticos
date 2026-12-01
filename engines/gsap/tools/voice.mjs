@@ -128,7 +128,7 @@ function mix({ video, music, musicVolume, lines, output }) {
   const graph = music
     ? [...delayed, `${voiceBus},asplit[vo][key]`, `[1:a]volume=${musicVolume}[bed]`, '[bed][key]sidechaincompress=threshold=0.02:ratio=9:attack=40:release=450[duck]', '[duck][vo]amix=inputs=2:normalize=0,alimiter=limit=0.9[a]']
     : [...delayed, `${voiceBus},alimiter=limit=0.9[a]`];
-  execFileSync(FF, ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', graph.join(';'), '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', partial], { stdio: 'inherit' });
+  execFileSync(FF, ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', graph.join(';'), '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-t', String(audioDuration(video)), '-movflags', '+faststart', partial], { stdio: 'inherit' });
   fs.renameSync(partial, output);
 }
 
